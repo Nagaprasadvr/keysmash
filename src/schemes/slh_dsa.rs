@@ -16,20 +16,25 @@ macro_rules! slh_dsa {
             }
             // PK.root depends only on SK.seed and PK.seed, so SK.prf can be anything here.
             let pk_seed: [u8; N] = arr[..N].try_into().unwrap();
-            // SLH-DSA keygen is slow, so integer seeds only when --depth asks for them.
-            let ints = inp.depth.map_or(0, |b| 1u64 << b);
-            for (i, s) in weak::seeds(ints).enumerate() {
-                weak::tick(i, weak::seed_count(ints));
-                let sk_seed: [u8; N] = s[..N].try_into().unwrap();
-                if $m::KG::keygen_with_seeds(&sk_seed, &sk_seed, &pk_seed).0.into_bytes() == arr {
-                    f.add(Sev::Critical, "weak seed", format!("SK.seed is low-entropy candidate #{i}: {}", hex::encode(sk_seed)));
-                }
-            }
             for (i, (msg, sig)) in inp.items.iter().enumerate() {
                 match <[u8; $m::SIG_LEN]>::try_from(sig.as_slice()) {
                     Ok(sig) => verified(f, i, pk.verify(msg, &sig, &inp.ctx)),
                     Err(_) => f.add(Sev::High, "signature encoding", format!("sig #{i}: must be {} bytes", $m::SIG_LEN)),
                 }
+            }
+            // SLH-DSA keygen is slow, so integer seeds only when --depth asks for them.
+            let ints = 1u64 << weak::seed_bits(inp.depth, 0);
+            // N < 32: keep the bytes that hold the value (tail for big-endian integers, else head).
+            let fit = |s: &[u8; 32]| -> [u8; N] {
+                let tail = s[..32 - N].iter().all(|&b| b == 0);
+                if tail { &s[32 - N..] } else { &s[..N] }.try_into().unwrap()
+            };
+            let hit = weak::seeds(ints).map(|s| fit(&s)).enumerate().find(|(i, sk_seed)| {
+                weak::tick(*i, weak::seed_count(ints));
+                $m::KG::keygen_with_seeds(sk_seed, sk_seed, &pk_seed).0.into_bytes() == arr
+            });
+            if let Some((i, sk_seed)) = hit {
+                f.add(Sev::Critical, "weak seed", format!("SK.seed is low-entropy candidate #{i}: {}", hex::encode(sk_seed)));
             }
             repeated_randomness(inp, f, "randomizer R", |s| s.get(..N),
                 (Sev::Info, "same R for the same message: deterministic (non-hedged) signing"),

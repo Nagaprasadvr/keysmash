@@ -27,13 +27,6 @@ pub fn run(inp: &Input, f: &mut Findings) {
         return f.add(Sev::High, "public key", "must be 32 bytes and decode to a point");
     };
     let pk_bytes: [u8; 32] = inp.pk.as_slice().try_into().unwrap();
-    let ints = 1u64 << inp.depth.unwrap_or(16);
-    for (i, s) in weak::seeds(ints).enumerate() {
-        weak::tick(i, weak::seed_count(ints));
-        if SigningKey::from_bytes(&s).verifying_key().to_bytes() == pk_bytes {
-            f.add(Sev::Critical, "weak seed", format!("seed is low-entropy candidate #{i}: {}", hex::encode(s)));
-        }
-    }
     let vk = VerifyingKey::from_bytes(&pk_bytes).ok();
 
     let mut lins = vec![];
@@ -57,4 +50,13 @@ pub fn run(inp: &Input, f: &mut Findings) {
         lins.push(Lin { a: s, b: -h, r, guess: None });
     }
     attack(pk, &lins, inp.depth.unwrap_or(DEFAULT_BITS), f);
+    // Seeds last: a linear search, so the fast BSGS result above is never stuck behind it.
+    let ints = 1u64 << weak::seed_bits(inp.depth, 16);
+    let hit = weak::seeds(ints).enumerate().find(|(i, s)| {
+        weak::tick(*i, weak::seed_count(ints));
+        SigningKey::from_bytes(s).verifying_key().to_bytes() == pk_bytes
+    });
+    if let Some((i, s)) = hit {
+        f.add(Sev::Critical, "weak seed", format!("seed is low-entropy candidate #{i}: {}", hex::encode(s)));
+    }
 }

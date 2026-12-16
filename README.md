@@ -19,7 +19,7 @@ cargo install --locked --path .                                                 
 | `--msg <v>` | Message for the `--sig` at the same position, or one `--msg` shared by all. |
 | `--ctx <v>` | Context string for ML-DSA, SLH-DSA and FN-DSA (default empty). |
 | `--peer <v>` | Other RSA public keys, repeatable, checked for shared primes (batch GCD). |
-| `--depth <bits>` | Search tiny private keys, tiny nonces and integer seeds below 2^bits (8–48). Defaults: EC 20, Ed25519 seeds 16, ML-DSA seeds 12, SLH-DSA none. EC uses baby-step giant-step: 2^(bits/2) steps and about 16·2^(bits/2) bytes of RAM, so `--depth 40` takes about as long as the default. Seed searches are linear and get slow above ~24. |
+| `--depth <bits>` | Search tiny private keys, tiny nonces and integer seeds below 2^bits (8–48). EC/Ed25519/Schnorr tiny keys and nonces use baby-step giant-step (default 20): 2^(bits/2) steps and about 32·2^(bits/2) bytes of RAM, so `--depth 40` runs in seconds. Integer-seed searches (Ed25519 16, ML-DSA 12, SLH-DSA off by default) are linear and capped at 24 bits. RSA and Falcon ignore it. |
 
 `<v>` is hex (an optional `0x` is fine) or `@file` for raw bytes. With no `--sig`, only the key is checked.
 

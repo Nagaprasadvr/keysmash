@@ -85,9 +85,9 @@ fn help(p: Palette) -> String {
   --ctx <v>         context string for ML-DSA, SLH-DSA and FN-DSA {l}(at most 255 bytes){r}
   --peer <v>        another RSA public key to test for shared primes, repeatable
   --depth <bits>    search tiny keys, tiny nonces and integer seeds below 2^bits {l}(8–48){r}
-                    {l}defaults: EC 20, Ed25519 seeds 16, ML-DSA seeds 12, SLH-DSA none.{r}
-                    {l}EC uses baby-step giant-step (2^(bits/2) steps, ~16·2^(bits/2) bytes RAM);{r}
-                    {l}seed searches are linear, so above ~24 they take hours{r}
+                    {l}EC/Ed25519/Schnorr: baby-step giant-step, default 20, ~32·2^(bits/2) bytes RAM{r}
+                    {l}Ed25519, ML-DSA, SLH-DSA seeds: linear, capped at 24 (defaults 16, 12, off){r}
+                    {l}RSA and Falcon ignore it{r}
   -h, --help        show this help
 
   {l}<v> is hex (0x optional) or @path to read raw bytes from a file{r}

@@ -15,18 +15,19 @@ macro_rules! ml_dsa {
             if weak::low_entropy(&arr[..32]) {
                 f.add(Sev::High, "public key", "rho (matrix seed) is low-entropy: keygen RNG is broken");
             }
-            let ints = 1u64 << inp.depth.unwrap_or(12);
-            for (i, s) in weak::seeds(ints).enumerate() {
-                weak::tick(i, weak::seed_count(ints));
-                if $m::KG::keygen_from_seed(&s).0.into_bytes() == arr {
-                    f.add(Sev::Critical, "weak seed", format!("key derives from low-entropy seed #{i}: {}", hex::encode(s)));
-                }
-            }
             for (i, (msg, sig)) in inp.items.iter().enumerate() {
                 match <[u8; $m::SIG_LEN]>::try_from(sig.as_slice()) {
                     Ok(sig) => verified(f, i, pk.verify(msg, &sig, &inp.ctx)),
                     Err(_) => f.add(Sev::High, "signature encoding", format!("sig #{i}: must be {} bytes", $m::SIG_LEN)),
                 }
+            }
+            let ints = 1u64 << weak::seed_bits(inp.depth, 12);
+            let hit = weak::seeds(ints).enumerate().find(|(i, s)| {
+                weak::tick(*i, weak::seed_count(ints));
+                $m::KG::keygen_from_seed(s).0.into_bytes() == arr
+            });
+            if let Some((i, s)) = hit {
+                f.add(Sev::Critical, "weak seed", format!("key derives from low-entropy seed #{i}: {}", hex::encode(s)));
             }
         }
     )*};

@@ -45,7 +45,7 @@ fn spin(rx: &mpsc::Receiver<()>, label: &str, p: Palette) {
         return;
     }
     for frame in FRAMES.iter().cycle() {
-        let st = STATUS.lock().map(|s| s.clone()).unwrap_or_default();
+        let st = STATUS.lock().unwrap_or_else(|e| e.into_inner()).clone();
         let _ = write!(std::io::stderr(), "\r\x1b[K{}{frame}{} {label} {}{st}{}", p.scheme(), p.reset(), p.label(), p.reset());
         if rx.recv_timeout(TICK) != Err(RecvTimeoutError::Timeout) {
             break;

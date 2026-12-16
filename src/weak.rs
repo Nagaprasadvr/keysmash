@@ -21,6 +21,14 @@ pub fn seeds(ints: u64) -> impl Iterator<Item = [u8; 32]> {
     repeated.chain(counters).chain(words).chain(ints)
 }
 
+/// Linear seed searches cost one keygen per candidate, so `--depth` is capped here (2^25 keygens).
+pub const MAX_SEED_BITS: u32 = 24;
+
+/// Integer-seed bits for a scheme: its default, or `--depth` capped at `MAX_SEED_BITS`.
+pub fn seed_bits(depth: Option<u32>, default: u32) -> u32 {
+    depth.map_or(default, |d| d.min(MAX_SEED_BITS))
+}
+
 /// Number of items `seeds(ints)` yields.
 pub fn seed_count(ints: u64) -> u64 {
     258 + WORDS.len() as u64 + 2 * ints.saturating_sub(1)

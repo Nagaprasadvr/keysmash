@@ -313,6 +313,15 @@ fn deep_tiny_key_found_with_depth() {
 }
 
 #[test]
+fn schnorr_odd_y_tiny_key_found() {
+    use k256::elliptic_curve::point::AffineCoordinates;
+    // 6·G has odd y, so the BIP340 x-only key lifts to -6·G.
+    let pk = (k256::ProjectivePoint::GENERATOR * k256::Scalar::from(6u64)).to_affine();
+    assert!(bool::from(pk.y_is_odd()));
+    check(case("odd-y", "schnorr-secp256k1", pk.x().to_vec(), vec![], Some("private key is tiny (6)".into())));
+}
+
+#[test]
 fn ecdsa_tiny_nonce_recovers_key() {
     use k256::elliptic_curve::{PrimeField, ops::Reduce, point::AffineCoordinates, sec1::ToEncodedPoint};
     use k256::{ProjectivePoint as P, Scalar, U256};
